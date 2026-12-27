@@ -1,0 +1,33 @@
+name: Gerar APK
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: meu
+      - uses: actions/checkout@v4
+        with:
+          repository: jpd002/Play-
+          path: play
+          submodules: recursive
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Instalar NDK e CMake
+        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;29.0.14206865" "cmake;3.31.1"
+      - name: Aplicar modificacoes
+        run: unzip -o meu/mods.zip -d play
+      - name: Compilar e assinar
+        run: |
+          keytool -genkeypair -keystore "$PWD/teste.jks" -alias teste -storepass teste123 -keypass teste123 -keyalg RSA -keysize 2048 -validity 10000 -dname CN=Teste
+          KS="$PWD/teste.jks"
+          cd play/build_android
+          bash gradlew assembleRelease -PPLAY_RELEASE_STORE_FILE="$KS" -PPLAY_RELEASE_STORE_PASSWORD=teste123 -PPLAY_RELEASE_KEY_ALIAS=teste -PPLAY_RELEASE_KEY_PASSWORD=teste123
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Play-APK
+          path: play/build_android/build/outputs/apk/release/*.apk
